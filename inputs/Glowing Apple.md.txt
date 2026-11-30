@@ -1,0 +1,15 @@
+
+#Source
+https://support.apple.com/en-us/149248
+
+## Commands
+### Turn glowing Apple off
+
+sudo defaults write com.apple.CoreBrightness LEBacklightMode -int 0
+
+### Turn glowing Apple back on
+
+sudo defaults delete com.apple.CoreBrightness LEBacklightMode
+Or
+
+sudo defaults write com.apple.CoreBrightness LEBacklightMode -int 1
