@@ -51,42 +51,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.toolTip = tip
     }
 
+    /// Self-drawn template icon: an open laptop seen from behind with a round
+    /// emblem on the lid. Filled emblem = glowing, hollow = off, "?" = unknown.
     static func icon(glowing: Bool?, needsSetup: Bool) -> NSImage {
-        let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
-        let base = (NSImage(systemSymbolName: "apple.logo", accessibilityDescription: "Apple-Logo")
-                    ?? NSImage(systemSymbolName: "lightbulb.fill", accessibilityDescription: nil)!)
-            .withSymbolConfiguration(config)!
+        let image = NSImage(size: NSSize(width: 20, height: 16), flipped: false) { _ in
+            NSColor.black.set()
+            let dim = glowing == true ? 1.0 : 0.55
 
-        if glowing == true {
-            base.isTemplate = true
-            return base
-        }
+            // Lid (outline)
+            let lid = NSBezierPath(roundedRect: NSRect(x: 3.5, y: 4.5, width: 13, height: 10), xRadius: 1.8, yRadius: 1.8)
+            lid.lineWidth = 1.4
+            NSColor.black.withAlphaComponent(dim).setStroke()
+            lid.stroke()
 
-        // Off / unknown: faded apple with a diagonal slash (or a "?" if setup is missing).
-        let size = base.size
-        let image = NSImage(size: size, flipped: false) { rect in
-            base.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 0.35)
-            NSColor.black.setStroke()
+            // Base
+            let base = NSBezierPath(roundedRect: NSRect(x: 1, y: 1.2, width: 18, height: 1.8), xRadius: 0.9, yRadius: 0.9)
+            NSColor.black.withAlphaComponent(dim).setFill()
+            base.fill()
+
+            // Emblem
+            let center = NSPoint(x: 10, y: 9.5)
+            let r: CGFloat = 2.7
+            let disc = NSBezierPath(ovalIn: NSRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r))
             if needsSetup || glowing == nil {
                 let attrs: [NSAttributedString.Key: Any] = [
-                    .font: NSFont.boldSystemFont(ofSize: rect.height * 0.6),
+                    .font: NSFont.boldSystemFont(ofSize: 8),
                     .foregroundColor: NSColor.black,
                 ]
                 let q = NSAttributedString(string: "?", attributes: attrs)
                 let qs = q.size()
-                q.draw(at: NSPoint(x: rect.midX - qs.width / 2, y: rect.midY - qs.height / 2))
+                q.draw(at: NSPoint(x: center.x - qs.width / 2, y: center.y - qs.height / 2))
+            } else if glowing == true {
+                NSColor.black.setFill()
+                disc.fill()
             } else {
-                let path = NSBezierPath()
-                path.move(to: NSPoint(x: rect.minX + 1, y: rect.maxY - 1))
-                path.line(to: NSPoint(x: rect.maxX - 1, y: rect.minY + 1))
-                path.lineWidth = 1.8
-                path.lineCapStyle = .round
-                path.stroke()
+                disc.lineWidth = 1.1
+                NSColor.black.setStroke()
+                disc.stroke()
             }
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = glowing == false ? "Apple-Logo aus" : "Apple-Logo Status unbekannt"
+        image.accessibilityDescription = switch glowing {
+        case .some(true): "Logo leuchtet"
+        case .some(false): "Logo aus"
+        case .none: "Logo-Status unbekannt"
+        }
         return image
     }
 
